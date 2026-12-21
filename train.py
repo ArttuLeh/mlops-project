@@ -1,84 +1,81 @@
-import pandas as pd
-import requests
-from sqlalchemy import create_engine
-from dotenv import load_dotenv
+"""
+Trains a model on data in the database and saves it to a file.
+Does not fetch data from APIs or write to the database.
+"""
 import os
-from sklearn.ensemble import RandomForestRegressor
-from sklearn.metrics import mean_absolute_error, r2_score
-from sklearn.model_selection import train_test_split
+
 import joblib
+import numpy as np
+import pandas as pd
+from dotenv import load_dotenv
+from sklearn.ensemble import RandomForestRegressor
+from sklearn.metrics import mean_absolute_error, mean_squared_error, r2_score
+from sqlalchemy import create_engine
+
+from features import MODEL_FEATURES, TRAIN_START, prepare
+
+TABLE = "electricity_data"
+MODEL_PATH = "electricity_price_model.joblib"
+TEST_FRACTION = 0.2
+RANDOM_STATE = 42
+
+
+def get_engine():
+    return create_engine(
+        f"postgresql+psycopg2://{os.getenv('DB_USER')}:{os.getenv('DB_PASSWORD')}"
+        f"@{os.getenv('DB_HOST')}:{os.getenv('DB_PORT')}/{os.getenv('DB_NAME')}"
+    )
+
+
+def load_data(engine) -> pd.DataFrame:
+    raw = pd.read_sql(f"SELECT price, time, temp, wind FROM {TABLE}", engine)
+    data = prepare(raw)
+    data = data[data.index >= pd.Timestamp(TRAIN_START, tz="UTC")]
+    if len(data) < 24 * 365:
+        raise RuntimeError(f"Not enough training data ({len(data)} h) starting from {TRAIN_START}")
+    return data
+
+
+def make_model() -> RandomForestRegressor:
+    return RandomForestRegressor(n_estimators=100, random_state=RANDOM_STATE, n_jobs=-1)
+
 
 def train_model():
-    # load environment variables
     load_dotenv()
+    data = load_data(get_engine())
 
-    # get data
-    elec_response = requests.get("https://api.porssisahko.net/v1/latest-prices.json")
-    weather_response = requests.get("https://api.open-meteo.com/v1/forecast?latitude=60.98208&longitude=25.66611&hourly=temperature_2m,windspeed_10m&past_days=31")
-    df_elec = pd.DataFrame(elec_response.json()["prices"])
-    df_weather = pd.DataFrame(weather_response.json()["hourly"])
-    #dataSet = pd.read_csv("data/combined3.7.csv")
-    # create database connection using environment variables
-    engine = create_engine(f"postgresql+psycopg2://{os.getenv('DB_USER')}:{os.getenv('DB_PASSWORD')}"
-                          f"@{os.getenv('DB_HOST')}:{os.getenv('DB_PORT')}/{os.getenv('DB_NAME')}")
+    # time based test split: the most recent part of the data is held out for testing
+    split = int(len(data) * (1 - TEST_FRACTION))
+    train, test = data.iloc[:split], data.iloc[split:]
+    model = make_model().fit(train[MODEL_FEATURES], train["price"])
+    pred = model.predict(test[MODEL_FEATURES])
+    mae = mean_absolute_error(test["price"], pred)
+    rmse = float(np.sqrt(mean_squared_error(test["price"], pred)))
+    r2 = r2_score(test["price"], pred)
 
-    # load historical training data from database
-    dataSet = pd.read_sql("SELECT price, time, temp, wind, hour, dayofweek, month FROM electricity_data", engine)
+    print("\n--- Model Performance (time based test split) ---")
+    print(f"Training: {train.index.min():%Y-%m-%d} – {train.index.max():%Y-%m-%d} ({len(train)} h)")
+    print(f"Test:     {test.index.min():%Y-%m-%d} – {test.index.max():%Y-%m-%d} ({len(test)} h)")
+    print(f"MAE:  {mae:.2f} c/kWh")
+    print(f"RMSE: {rmse:.2f} c/kWh")
+    print(f"R2:   {r2:.2f}\n")
 
-    # preprocess data
-    df_weather = pd.DataFrame({
-        'time': pd.to_datetime(df_weather["time"]),
-        'temp': df_weather["temperature_2m"],
-        'wind': df_weather["windspeed_10m"]
-    })
+    # the final model is trained on all the data, including the test period
+    final_model = make_model().fit(data[MODEL_FEATURES], data["price"])
+    joblib.dump(
+        {
+            "model": final_model,
+            "feature_names": MODEL_FEATURES,
+            "mae": mae,
+            "rmse": rmse,
+            "r2": r2,
+            "train_start": TRAIN_START,
+            "trained_until": str(data.index.max()),
+        },
+        MODEL_PATH,
+    )
+    print(f"Model trained and saved as '{MODEL_PATH}'")
 
-    df_elec['startDate'] = pd.to_datetime(df_elec['startDate'], utc=True).dt.tz_localize(None)
-    df_weather['time'] = pd.to_datetime(df_weather['time'], utc=True).dt.tz_localize(None)
-
-    # merge datasets on nearest timestamps
-    df = pd.merge(df_elec, df_weather, left_on='startDate', right_on='time')
-
-    # preprocess data
-    df.drop(columns=['endDate'], inplace=True)
-    df.drop(columns=['startDate'], inplace=True)
-    
-    # Convert timestamps to hours and days of the week and months
-    df['hour'] = df['time'].dt.hour
-    df['dayofweek'] = df['time'].dt.dayofweek
-    df['month'] = df['time'].dt.month 
-
-
-    # features (X) and target (y)
-    feature_names = ['hour', 'dayofweek', 'month', 'temp', 'wind']
-    #X = df[feature_names]
-    #y = df['price']
-    X = dataSet[feature_names]
-    y = dataSet['price']
-
-    X_train, X_test, y_train, y_test = train_test_split(X, y, test_size=0.2, random_state=42)
-
-    # train model
-    model = RandomForestRegressor(n_estimators=100)
-    model.fit(X_train, y_train)
-
-    # evaluate model
-    y_pred = model.predict(X_test)
-    mae = mean_absolute_error(y_test, y_pred)
-    r2 = r2_score(y_test, y_pred)
-
-    print(f"\n--- Model Performance ---")
-    print(f"Mean Absolute Error: {mae:.2f} c/kWh")
-    print(f"R2 Score: {r2:.2f}\n")
-
-    # save model
-    joblib.dump({'model': model, 'feature_names': feature_names, 'mae': mae, 'r2': r2}, 'electricity_price_model.joblib')
-    
-    # append only new rows to avoid duplicates in the database
-    existing = pd.read_sql("SELECT time FROM electricity_data", engine)
-    new_rows = df[~df['time'].isin(existing['time'])]
-    new_rows.to_sql('electricity_data', engine, if_exists='append', index=False)
-    #df.to_csv('sahko_data.csv', index=False, encoding='utf-8')
-    print("Model trained and saved as 'electricity_price_model.joblib'")
 
 if __name__ == "__main__":
     train_model()
