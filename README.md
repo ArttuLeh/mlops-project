@@ -41,8 +41,6 @@ MLOps-project/
 │   └── ui.py                     # Streamlit UI
 ├── models/                       # Trained model (not in git)
 ├── reports/evaluation/           # Evaluation results (CSV)
-├── data/                         # Raw and processed CSV data (not in git)
-├── notebooks/                    # Exploration and data preparation notebooks (not in git)
 ├── Dockerfile
 ├── docker-compose.yml            # App + PostgreSQL
 └── requirements.txt
