@@ -45,3 +45,10 @@ dockerfile
 
 # Docs
 README.md
+
+notebooks/
+testcodes/
+reports/
+data/
+*.png
+.env

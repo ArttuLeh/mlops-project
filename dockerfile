@@ -11,6 +11,8 @@ RUN pip install --no-cache-dir -r requirements.txt
 # copy all code and model files to the container
 COPY . .
 
+WORKDIR /app/src/app
+
 # tell Docker the port the app runs on
 EXPOSE 8000
 EXPOSE 8501
