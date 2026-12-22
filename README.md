@@ -22,7 +22,7 @@ Production-ready starter for training and serving an electricity price predictio
 
 ## Screenshot from UI
 
-<img width="1470" height="815" alt="Screenshot" src="Screenshot.png" />
+<img width="1470" height="815" alt="Screenshot" src="Screenshot1.2.png" />
 
 ## Quickstart (Local)
 
