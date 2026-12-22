@@ -36,5 +36,5 @@ if st.button('Predict Electricity Price'):
 
     #new lines from latest update
     feats = result["meta"]["features"]
-    st.write(f"Hinta 24 h sitten: {feats['price_lag_24']:.2f} c/kWh · "
-               f"7 vrk sitten: {feats['price_lag_168']:.2f} c/kWh")
+    st.write(f"Price 24 h ago: {feats['price_lag_24']:.2f} c/kWh · "
+               f"7 days ago: {feats['price_lag_168']:.2f} c/kWh")
