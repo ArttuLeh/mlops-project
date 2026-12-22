@@ -1,0 +1,4 @@
+,B1,B2,B3,keskiarvo,hajonta
+Perusmalli: hinta 24 h sitten,4.2200,4.4975,4.4065,4.3747,0.1155
+RF: kalenteri + viiveet,4.1102,4.2386,4.5172,4.2887,0.1699
+RF: kalenteri + sää + viiveet (lopullinen),3.5782,3.8034,3.9769,3.7862,0.1632

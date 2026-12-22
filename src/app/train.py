@@ -15,7 +15,7 @@ from sqlalchemy import create_engine
 from features import MODEL_FEATURES, TRAIN_START, prepare
 
 TABLE = "electricity_data"
-MODEL_PATH = "electricity_price_model.joblib"
+MODEL_PATH = "../../models/electricity_price_model.joblib"
 TEST_FRACTION = 0.2
 RANDOM_STATE = 42
 

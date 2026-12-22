@@ -1,0 +1,11 @@
+jakso,malli,koulutus_alkaa,koulutus_h,MAE,RMSE,R2
+validointi,Perusmalli: hinta 24 h sitten,–,0,4.6748,7.7522,-0.2433
+validointi,RF: kalenteri + sää + viiveet (lopullinen),2021-01-01,32385,4.5027,6.5467,0.1133
+validointi,RF: kalenteri + sää + viiveet (lopullinen),2022-01-01,23793,4.4394,6.5041,0.1248
+validointi,RF: kalenteri + sää + viiveet (lopullinen),2023-01-01,15033,3.9611,6.0264,0.2486
+validointi,RF: kalenteri + sää + viiveet (lopullinen),2024-01-01,6273,4.5752,7.2689,-0.0931
+testi,Perusmalli: hinta 24 h sitten,–,0,4.4452,7.1549,0.1335
+testi,RF: kalenteri + sää + viiveet (lopullinen),2021-01-01,41145,3.9200,6.0724,0.3759
+testi,RF: kalenteri + sää + viiveet (lopullinen),2022-01-01,32553,3.9158,6.0180,0.3870
+testi,RF: kalenteri + sää + viiveet (lopullinen),2023-01-01,23793,3.8381,6.0876,0.3727
+testi,RF: kalenteri + sää + viiveet (lopullinen),2024-01-01,15033,3.8858,6.1314,0.3637

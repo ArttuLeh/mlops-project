@@ -16,7 +16,7 @@ load_dotenv()  # load environment variables from .env file
 engine = get_engine()  # create database engine for lag feature retrieval
 
 app = FastAPI()
-MODEL_FILE = 'electricity_price_model.joblib'
+MODEL_FILE = '../../models/electricity_price_model.joblib'
 
 # load model at startup if the file exists
 if os.path.exists(MODEL_FILE):

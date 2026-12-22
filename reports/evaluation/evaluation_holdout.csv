@@ -1,0 +1,4 @@
+,MAE,RMSE,R2,MAE_piikit
+Perusmalli: hinta 24 h sitten,4.4452,7.1549,0.1335,11.5028
+RF: kalenteri + viiveet,4.4358,6.8079,0.2155,14.7239
+RF: kalenteri + sää + viiveet (lopullinen),3.8381,6.0876,0.3727,12.6237
